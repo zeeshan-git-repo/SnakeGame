@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nokia Snake Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            color: #00ff00;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            margin: 10px 0;
+            color: #cccccc;
+        }
+
+        .game-container {
+            background: #000;
+            border: 3px solid #333;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0,255,0,0.3);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            color: #00ff00;
+        }
+
+        #gameCanvas {
+            border: 2px solid #00ff00;
+            background: #001100;
+            display: block;
+        }
+
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            font-size: 1em;
+            font-family: 'Courier New', monospace;
+            border: 2px solid #00ff00;
+            background: #000;
+            color: #00ff00;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #00ff00;
+            color: #000;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn:disabled:hover {
+            background: #000;
+            color: #00ff00;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            gap: 10px;
+            margin: 20px auto;
+            justify-content: center;
+        }
+
+        .key {
+            width: 60px;
+            height: 60px;
+            background: #333;
+            border: 2px solid #666;
+            color: #00ff00;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .key:hover {
+            background: #555;
+            border-color: #00ff00;
+        }
+
+        .key:active {
+            background: #00ff00;
+            color: #000;
+        }
+
+        .key.center {
+            background: #555;
+            font-size: 1em;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            text-align: center;
+            color: #cccccc;
+            font-size: 0.9em;
+            max-width: 500px;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            border: 3px solid #ff0000;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            display: none;
+            z-index: 1000;
+        }
+
+        .game-over h2 {
+            color: #ff0000;
+            margin-top: 0;
+        }
+
+        .game-over .final-score {
+            font-size: 1.5em;
+            color: #00ff00;
+            margin: 20px 0;
+        }
+
+        .game-over.hidden {
+            display: none !important;
+            visibility: hidden !important;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            #gameCanvas {
+                width: 100%;
+                max-width: 400px;
+                height: auto;
+            }
+            
+            .keypad {
+                grid-template-columns: repeat(3, 50px);
+                gap: 8px;
+            }
+            
+            .key {
+                width: 50px;
+                height: 50px;
+                font-size: 1em;
+            }
+        }
+
+        /* Welcome Page Styles */
+        .welcome-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f1419, #1e3c72, #2a5298);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Courier New', monospace;
+        }
+
+        .welcome-content {
+            text-align: center;
+            max-width: 600px;
+            padding: 40px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px solid #00ff00;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
+        }
+
+        .welcome-title {
+            font-size: 3.5em;
+            color: #00ff00;
+            margin: 0 0 20px 0;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.8);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px rgba(0, 255, 0, 0.8); }
+            to { text-shadow: 0 0 20px rgba(0, 255, 0, 1), 0 0 30px rgba(0, 255, 0, 0.8); }
+        }
+
+        .welcome-subtitle {
+            font-size: 1.3em;
+            color: #cccccc;
+            margin: 0 0 30px 0;
+        }
+
+        .welcome-features {
+            text-align: left;
+            margin: 30px 0;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .welcome-features h3 {
+            color: #00ff00;
+            margin: 20px 0 10px 0;
+            font-size: 1.2em;
+        }
+
+        .welcome-features ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .welcome-features li {
+            margin: 8px 0;
+            color: #e0e0e0;
+        }
+
+        .play-btn {
+            background: linear-gradient(45deg, #00ff00, #00cc00);
+            border: none;
+            color: #000;
+            font-size: 1.5em;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            padding: 15px 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 255, 0, 0.4);
+            margin-top: 30px;
+        }
+
+        .play-btn:hover {
+            background: linear-gradient(45deg, #00cc00, #00aa00);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 255, 0, 0.6);
+        }
+
+        .play-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 3px 10px rgba(0, 255, 0, 0.4);
+        }
+
+        .nokia-info {
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #aaa;
+            font-style: italic;
+        }
+
+        .welcome-overlay.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Welcome Overlay -->
+    <div class="welcome-overlay" id="welcomeOverlay">
+        <div class="welcome-content">
+            <h1 class="welcome-title">🐍 Welcome to Game-Zone</h1>           
+            
+            <div class="welcome-features">
+                
+            </div>
+            
+            <button class="play-btn" onclick="startSnakeGame()">
+                🎯 PLAY SNAKE GAME
+            </button>
+            
+        </div>
+    </div>
+
+    <div class="header">
+        <h1>🐍 WELCOME GAMER </h1>
+        <p>This is special game for you!</p>
+    </div>
+
+    <div class="game-container">
+        <div class="game-info">
+            <div>Score: <span id="score">0</span></div>
+            <div>Level: <span id="level">1</span></div>
+            <div>State: <span id="gameState">WAITING</span></div>
+        </div>
+        
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        
+        <div class="controls">
+            <div class="control-buttons">
+                <button class="btn" id="startBtn" onclick="startGame()">Start</button>
+                <button class="btn" id="pauseBtn" onclick="pauseGame()" disabled>Pause</button>
+                <button class="btn" id="resetBtn" onclick="resetGame()">Reset</button>
+            </div>
+            
+            <div class="keypad">
+                <div></div>
+                <div class="key" onclick="changeDirection('UP')">▲<br>2</div>
+                <div></div>
+                
+                <div class="key" onclick="changeDirection('LEFT')">◄<br>4</div>
+                <div class="key center">5</div>
+                <div class="key" onclick="changeDirection('RIGHT')">►<br>6</div>
+                
+                <div></div>
+                <div class="key" onclick="changeDirection('DOWN')">▼<br>8</div>
+                <div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <p><strong>How to Play:</strong></p>
+        <p>Use the keypad (2, 4, 6, 8) or arrow keys to control the snake.</p>
+        <p>Eat the red food to grow and increase your score.</p>
+        <p>Avoid hitting the walls or your own tail!</p>
+        <p>Game speed increases every 50 points.</p>
+        <p><strong>Controls:</strong> Space = Pause/Resume | Enter = Start game</p>
+        <p><strong>Game Over:</strong> Click "Play Again" or press Enter/Space to restart</p>
+    </div>
+
+    <div class="game-over" id="gameOverModal">
+        <h2>GAME OVER</h2>
+        <div class="final-score">Final Score: <span id="finalScore">0</span></div>
+        <button class="btn" onclick="continueGame()" style="margin-top: 20px;">Play Again</button>
+    </div>
+
+    <script>
+        let gameId = null;
+        let gameUpdateInterval = null;
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const CELL_SIZE = 20;
+
+        // Welcome screen function
+        function startSnakeGame() {
+            const welcomeOverlay = document.getElementById('welcomeOverlay');
+            if (welcomeOverlay) {
+                welcomeOverlay.classList.add('hidden');
+                console.log('Welcome screen hidden, game started');
+            }
+        }
+
+        // Initialize game on page load
+        window.onload = function() {
+            createGame();
+            // Welcome screen is shown by default, game waits for user to click "Play Snake Game"
+        };
+
+        // Keyboard controls
+        document.addEventListener('keydown', function(event) {
+            // Check if game over modal is visible
+            const gameOverModal = document.getElementById('gameOverModal');
+            const isGameOverVisible = gameOverModal.style.display === 'block';
+            
+            if (isGameOverVisible) {
+                switch(event.key) {
+                    case 'Enter':
+                    case ' ':
+                        event.preventDefault();
+                        continueGame();
+                        break;
+                }
+                return; // Don't process other keys when game over is visible
+            }
+            
+            switch(event.key) {
+                case 'ArrowUp':
+                case '2':
+                    event.preventDefault();
+                    changeDirection('UP');
+                    break;
+                case 'ArrowDown':
+                case '8':
+                    event.preventDefault();
+                    changeDirection('DOWN');
+                    break;
+                case 'ArrowLeft':
+                case '4':
+                    event.preventDefault();
+                    changeDirection('LEFT');
+                    break;
+                case 'ArrowRight':
+                case '6':
+                    event.preventDefault();
+                    changeDirection('RIGHT');
+                    break;
+                case ' ':
+                    event.preventDefault();
+                    pauseGame();
+                    break;
+                case 'Enter':
+                    event.preventDefault();
+                    if (document.getElementById('gameState').textContent === 'WAITING') {
+                        startGame();
+                    }
+                    break;
+            }
+        });
+
+        async function createGame() {
+            try {
+                const response = await fetch('/api/game/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                gameId = data.gameId;
+                console.log('Game created with ID:', gameId);
+                startGameLoop();
+            } catch (error) {
+                console.error('Error creating game:', error);
+            }
+        }
+
+        async function startGame() {
+            if (!gameId) return;
+            
+            try {
+                await fetch(`/api/game/${gameId}/start`, {
+                    method: 'POST'
+                });
+                
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('pauseBtn').disabled = false;
+            } catch (error) {
+                console.error('Error starting game:', error);
+            }
+        }
+
+        async function pauseGame() {
+            if (!gameId) return;
+            
+            try {
+                await fetch(`/api/game/${gameId}/pause`, {
+                    method: 'POST'
+                });
+                
+                const gameState = document.getElementById('gameState').textContent;
+                if (gameState === 'PLAYING') {
+                    document.getElementById('pauseBtn').textContent = 'Resume';
+                } else {
+                    document.getElementById('pauseBtn').textContent = 'Pause';
+                }
+            } catch (error) {
+                console.error('Error pausing game:', error);
+            }
+        }
+
+        async function resetGame() {
+            if (!gameId) return;
+            
+            try {
+                await fetch(`/api/game/${gameId}/reset`, {
+                    method: 'POST'
+                });
+                
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('pauseBtn').disabled = true;
+                document.getElementById('pauseBtn').textContent = 'Pause';
+                hideGameOver();
+            } catch (error) {
+                console.error('Error resetting game:', error);
+            }
+        }
+
+        async function changeDirection(direction) {
+            if (!gameId) return;
+            
+            try {
+                await fetch(`/api/game/${gameId}/direction`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ direction: direction })
+                });
+            } catch (error) {
+                console.error('Error changing direction:', error);
+            }
+        }
+
+        function startGameLoop() {
+            gameUpdateInterval = setInterval(updateGame, 100);
+        }
+
+        async function updateGame() {
+            if (!gameId) return;
+            
+            try {
+                const response = await fetch(`/api/game/${gameId}`);
+                if (!response.ok) return;
+                
+                const game = await response.json();
+                updateUI(game);
+                drawGame(game);
+                
+                if (game.state === 'GAME_OVER') {
+                    showGameOver(game.score);
+                }
+            } catch (error) {
+                console.error('Error updating game:', error);
+            }
+        }
+
+        function updateUI(game) {
+            document.getElementById('score').textContent = game.score;
+            document.getElementById('level').textContent = game.level;
+            document.getElementById('gameState').textContent = game.state;
+            
+            const pauseBtn = document.getElementById('pauseBtn');
+            if (game.state === 'PAUSED') {
+                pauseBtn.textContent = 'Resume';
+            } else {
+                pauseBtn.textContent = 'Pause';
+            }
+        }
+
+        function drawGame(game) {
+            // Clear canvas
+            ctx.fillStyle = '#001100';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#003300';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= canvas.width; i += CELL_SIZE) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i <= canvas.height; i += CELL_SIZE) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // Draw snake
+            game.snake.body.forEach((segment, index) => {
+                ctx.fillStyle = index === 0 ? '#00ff00' : '#008800';
+                ctx.fillRect(
+                    segment.x * CELL_SIZE + 1,
+                    segment.y * CELL_SIZE + 1,
+                    CELL_SIZE - 2,
+                    CELL_SIZE - 2
+                );
+                
+                // Draw eyes on head
+                if (index === 0) {
+                    ctx.fillStyle = '#000';
+                    const eyeSize = 3;
+                    ctx.fillRect(
+                        segment.x * CELL_SIZE + 5,
+                        segment.y * CELL_SIZE + 5,
+                        eyeSize,
+                        eyeSize
+                    );
+                    ctx.fillRect(
+                        segment.x * CELL_SIZE + CELL_SIZE - 8,
+                        segment.y * CELL_SIZE + 5,
+                        eyeSize,
+                        eyeSize
+                    );
+                }
+            });
+            
+            // Draw food
+            if (game.food) {
+                ctx.fillStyle = '#ff0000';
+                ctx.beginPath();
+                ctx.arc(
+                    game.food.x * CELL_SIZE + CELL_SIZE / 2,
+                    game.food.y * CELL_SIZE + CELL_SIZE / 2,
+                    CELL_SIZE / 2 - 2,
+                    0,
+                    2 * Math.PI
+                );
+                ctx.fill();
+            }
+        }
+
+        function showGameOver(finalScore) {
+            document.getElementById('finalScore').textContent = finalScore;
+            const modal = document.getElementById('gameOverModal');
+            if (modal) {
+                modal.style.display = 'block';
+                modal.style.visibility = 'visible';
+                modal.classList.remove('hidden');
+                console.log('Game Over modal shown');
+            }
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+        }
+
+        function continueGame() {
+            console.log('continueGame function called');
+            // Hide the modal first
+            const modal = document.getElementById('gameOverModal');
+            if (modal) {
+                modal.style.display = 'none';
+                modal.style.visibility = 'hidden';
+                modal.classList.add('hidden');
+            }
+            
+            // Reset the game to fresh state
+            resetGame();
+            console.log('Game reset for new game');
+            
+            // Auto-start the new game after a brief delay
+            setTimeout(() => {
+                startGame();
+                console.log('New game started automatically');
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
